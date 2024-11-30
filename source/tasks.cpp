@@ -115,15 +115,13 @@ void TaskManager::AddTask(const std::string& in)
 	std::string buf = "";
 	for(int i=0; i<(int)in.length(); ++i)
 	{
-		if(in[i] == '-' || in[i] == ' ')
+		if(in[i] == '-' || in[i] == ' ' || i == (int)in.length()-1)
 		{
 			info.push_back(buf);
 			buf = "";
 			continue;
 		}
 		buf += in[i];
-		if(i == (int)in.length()-1)
-			info.push_back(buf);
 	}
 	if(info.size() < 5)
 	{
@@ -141,7 +139,7 @@ void TaskManager::AddTask(const std::string& in)
 	printf("Do you wish to continue creating the task %s%s%s? (%sN%s/%sY%s)\n", uts::col(YELLOW), name.c_str(), uts::col(RESET), uts::col(RED), uts::col(RESET), uts::col(GREEN), uts::col(RESET));
 	if(uts::NY()) 
 	{
-		printf("%sCouldn't create task%s\n", uts::col(RED), uts::col(RESET));
+		printf("%sCouldn't create task: Cancelled%s\n", uts::col(RED), uts::col(RESET));
 		return;
 	}
 	Task tmp = Task( y, m, d, type, name);
