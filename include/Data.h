@@ -4,7 +4,8 @@
 
 namespace data
 {
-	int initialise(std::string& filename);
+	std::string datafile;
+	int initialise();
 	int update();
 	
 }

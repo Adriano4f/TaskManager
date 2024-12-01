@@ -5,7 +5,8 @@
 
 namespace data
 {
-	int initialise(std::string& filename)
+	std::string datafile = "data.bin"
+	int initialise()
 	{
 		FILE *file = fopen(filename.c_str(), "wb");
 		
