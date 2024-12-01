@@ -68,19 +68,19 @@ const char* col(const char* colour)
 
 bool NY()
 {
-	std::string input = "";
-	fflush(stdin);
-	std::cin >> input;
-	for(int i=0; i<(int)input.length(); ++i)
-		input[i] = tolower(input[i]);
-	while(input != "y" && input != "n" && input != "yes" && input != "no")
+	std::string in = "";
+	fflush(stdin); std::getline(std::cin, in);
+	for(int i=0; i<(int)in.length(); ++i)
+		in[i] = tolower(in[i]);
+	
+	while(in != "y" && in != "n" && in != "yes" && in != "no")
 	{
-		printf("%sInput a valid option%s\n", col(RED), col(RESET));
-		 std::cin >> input;
-		 for(int i=0; i<(int)input.length(); ++i)
-			input[i] = tolower(input[i]);
+		printf("%sin a valid option%s\n", col(RED), col(RESET));
+		 std::cin >> in;
+		 for(int i=0; i<(int)in.length(); ++i)
+			in[i] = tolower(in[i]);
 	}
-	if(input == "yes" || input == "y")
+	if(in == "yes" || in == "y")
 		return 0;
 	else
 		return 1;
