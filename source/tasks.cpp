@@ -6,7 +6,8 @@ const std::array<std::string, 12> Task::months = {"January", "February", "March"
 const std::array<std::string, 5> Task::priors = {RED, YELLOW, GREEN, BLUE, MAGENTA};
 const std::array<std::string, 5> Task::priorsv = {"DEADLINE", "IMPORTANT", "GENERAL", "SPECIAL", "MYTHIC"};
 
-Task::Task(int _y, int _m, int _d,  int _type, std::string _name) : y(_y), m(_m), d(_d), type(_type), name(_name)
+Task::
+Task(int _y, int _m, int _d,  int _type, std::string _name) : y(_y), m(_m), d(_d), type(_type), name(_name)
 {
 	std::string days[] = {"Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"};
 	if (_m < 3) 
@@ -27,9 +28,11 @@ Task::Task(int _y, int _m, int _d,  int _type, std::string _name) : y(_y), m(_m)
 std::set<std::string> TaskManager::dates;
 std::map<std::string, std::vector<Task>> TaskManager::tasks_by_date;
 
-std::vector<int> TaskManager::maxDays = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+std::vector<int> 
+TaskManager::maxDays = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
-void TaskManager::Welcome()
+void TaskManager::
+Welcome()
 {
 	printf("%s=========== Task Manager ------ V1 =============%s\n", uts::col(CYAN), uts::col(RESET));
 	printf("view - %sView Tasks\n%s", uts::col(YELLOW), uts::col(RESET));
@@ -39,7 +42,8 @@ void TaskManager::Welcome()
 		cmd::input();
 }
 
-void TaskManager::ViewTasks(const std::string& in)
+void TaskManager::
+ViewTasks(const std::string& in)
 {
 	bool v = false;
 	if(in == "-v")
@@ -76,7 +80,8 @@ void TaskManager::ViewTasks(const std::string& in)
 	printf("\nEnd...\n\n");
 }
 
-bool TaskManager::ValidateDate(const int& y, const int& m, const int& d)
+bool TaskManager::
+ValidateDate(const int& y, const int& m, const int& d)
 {
 	
 	if(m>12)
@@ -107,7 +112,8 @@ bool TaskManager::ValidateDate(const int& y, const int& m, const int& d)
 	return true;
 }
 
-void TaskManager::AddTask(const std::string& in)
+void TaskManager::
+AddTask(const std::string& in)
 {
 	int y, m, d, type;
 	std::string name;
@@ -115,13 +121,13 @@ void TaskManager::AddTask(const std::string& in)
 	std::string buf = "";
 	for(int i=0; i<(int)in.length(); ++i)
 	{
-		if(in[i] == '-' || in[i] == ' ' || i == (int)in.length()-1)
+		buf += in[i];
+		if(i == (int)in.length()-1 || in[i+1] == '-' || in[i+1] == ' ')
 		{
 			info.push_back(buf);
 			buf = "";
 			continue;
 		}
-		buf += in[i];
 	}
 	if(info.size() < 5)
 	{

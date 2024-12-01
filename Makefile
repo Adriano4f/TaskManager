@@ -4,7 +4,7 @@ INCLUDE_DIR = include
 
 # Vars for Linux compilation
 CXX_UNIX = g++
-CXXFLAGS_UNIX = -std=c++17 -Wall -I$(INCLUDE_DIR)
+CXXFLAGS_UNIX = -std=c++17 -Wall -I$(INCLUDE_DIR) -m64
 SRC = main.cpp tasks.cpp utils.cpp cmdapi.cpp
 OBJ_UNIX = $(SRC:%.cpp=source/obj/%_unix.o)
 OUT_UNIX = Tmanager
