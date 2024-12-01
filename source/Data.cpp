@@ -5,7 +5,7 @@
 
 namespace data
 {
-	int write(std::string& filename)
+	int initialise(std::string& filename)
 	{
 		FILE *file = fopen(filename.c_str(), "wb");
 		
