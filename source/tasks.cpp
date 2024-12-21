@@ -1,6 +1,7 @@
 #include "tasks.h"
 #include "utils.h"
 #include "cmdapi.h"
+#include "data.h"
 
 const std::array<std::string, 12> Task::months = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
 const std::array<std::string, 5> Task::priors = {RED, YELLOW, GREEN, BLUE, MAGENTA};
@@ -34,12 +35,19 @@ TaskManager::maxDays = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 void TaskManager::
 Welcome()
 {
-	printf("%s=========== Task Manager ------ V1 =============%s\n", uts::col(CYAN), uts::col(RESET));
-	printf("view - %sView Tasks\n%s", uts::col(YELLOW), uts::col(RESET));
-	printf("add - %sAdd Task\n%s", uts::col(YELLOW), uts::col(RESET));
-	printf("help - %sInformation of commands\n%s", uts::col(BLUE), uts::col(RESET));
+	printf("%s=========== Task Manager ------ V1 =============%s\n", 
+		uts::col(CYAN), uts::col(RESET));
+	printf("view - %sView Tasks\n%s", 
+		uts::col(YELLOW), uts::col(RESET));
+	printf("add - %sAdd Task\n%s", 
+		uts::col(YELLOW), uts::col(RESET));
+	printf("help - %sInformation of commands\n%s", 
+		uts::col(BLUE), uts::col(RESET));
 	while(true)
+	{
 		cmd::input();
+		data::update();
+	}
 }
 
 void TaskManager::
@@ -59,21 +67,25 @@ ViewTasks(const std::string& in)
 			break;
 		if(v)
 		{
-			printf("%s - %s\n", tasks_by_date[*it][0].dateV.c_str(), tasks_by_date[*it][0].day.c_str());
+			printf("%s - %s\n", 
+				tasks_by_date[*it][0].dateV.c_str(), tasks_by_date[*it][0].day.c_str());
 		}
 		else
 		{
-			printf("%s\n", tasks_by_date[*it][0].dateN.c_str());
+			printf("%s\n", 
+				tasks_by_date[*it][0].dateN.c_str());
 		}
 		for(Task t : tasks_by_date[*it])
 		{
 			if(v)
 			{
-				printf("%s%s - %s%s\n", t.priors[t.type].c_str(), t.name.c_str(), t.priorsv[t.type].c_str(), uts::col(RESET));
+				printf("%s%s - %s%s\n", 
+					t.priors[t.type].c_str(), t.name.c_str(), t.priorsv[t.type].c_str(), uts::col(RESET));
 			}
 			else
 			{
-				printf("%s%s%s\n", t.priors[t.type].c_str(), t.name.c_str(), uts::col(RESET));
+				printf("%s%s%s\n", 
+					t.priors[t.type].c_str(), t.name.c_str(), uts::col(RESET));
 			}
 		}
     }
@@ -86,27 +98,32 @@ ValidateDate(const int& y, const int& m, const int& d)
 	
 	if(m>12)
 	{
-		printf("%sInvalid date%s\n", uts::col(RED), uts::col(RESET));
+		printf("%sInvalid date%s\n", 
+			uts::col(RED), uts::col(RESET));
 		return false;
 	}
 	else if(m == 2 && d == 29 && !( !(y % 4) && (y % 100 || !(y % 400)) ))
 	{
-		printf("%sInvalid date: Not a leap year%s\n", uts::col(RED), uts::col(RESET));
+		printf("%sInvalid date: Not a leap year%s\n", 
+			uts::col(RED), uts::col(RESET));
 		return false;
 	}
 	else if(m == 2 && d <= 0)
 	{
-		printf("%sInvalid date: Not a valid day%s\n", uts::col(RED), uts::col(RESET));
+		printf("%sInvalid date: Not a valid day%s\n", 
+			uts::col(RED), uts::col(RESET));
 		return false;
 	}
 	else if(TaskManager::maxDays[m] < d || d <= 0)
 	{
-		printf("%sInvalid date: Not a valid day for that month%s\n", uts::col(RED), uts::col(RESET));
+		printf("%sInvalid date: Not a valid day for that month%s\n", 
+			uts::col(RED), uts::col(RESET));
 		return false;
 	}
 	else if(y < uts::localT.tm_year + 1900)
 	{
-		printf("%sInvalid date: Already past%s\n", uts::col(RED), uts::col(RESET));
+		printf("%sInvalid date: Already past%s\n", 
+			uts::col(RED), uts::col(RESET));
 		return false;
 	}
 	return true;
@@ -131,7 +148,8 @@ AddTask(const std::string& in)
 	}
 	if(info.size() < 5)
 	{
-		printf("%sError -add: Invalid format%s\n", uts::col(RED), uts::col(RESET));
+		printf("%sError -add: Invalid format%s\n", 
+			uts::col(RED), uts::col(RESET));
 		return;
 	}
 	if (!uts::tryStoi(info[0], y, "Error -add: Could not convert year parameter")) return;
@@ -142,7 +160,8 @@ AddTask(const std::string& in)
 	if(!ValidateDate(y, m, d))
 		return;
 	
-	printf("Do you wish to continue creating the task %s%s%s? (%sN%s/%sY%s)\n", uts::col(YELLOW), name.c_str(), uts::col(RESET), uts::col(RED), uts::col(RESET), uts::col(GREEN), uts::col(RESET));
+	printf("Do you wish to continue creating the task %s%s%s? (%sN%s/%sY%s)\n", 
+		uts::col(YELLOW), name.c_str(), uts::col(RESET), uts::col(RED), uts::col(RESET), uts::col(GREEN), uts::col(RESET));
 	if(uts::NY()) 
 	{
 		printf("%sCouldn't create task: Cancelled%s\n", uts::col(RED), uts::col(RESET));
@@ -151,5 +170,6 @@ AddTask(const std::string& in)
 	Task tmp = Task( y, m, d, type, name);
 	tasks_by_date[tmp.dateN].push_back(tmp);
 	dates.insert(tmp.dateN);
-	printf("%sTask succesfully created%s\n", uts::col(GREEN), uts::col(RESET));
+	printf("%sTask succesfully created%s\n", 
+		uts::col(GREEN), uts::col(RESET));
 }

@@ -34,9 +34,10 @@ class Task
 class TaskManager
 {
 	private:
+		
+	public:
 		static std::set<std::string> dates;
 		static std::map<std::string, std::vector<Task>> tasks_by_date;
-	public:
 		static std::vector<int> maxDays;
 		static void Welcome();
 		static void ViewTasks(const std::string& in);

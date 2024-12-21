@@ -1,6 +1,7 @@
 #include "cmdapi.h"
 #include "tasks.h"
 #include "utils.h"
+#include "data.h"
 
 namespace cmd
 {
@@ -15,6 +16,7 @@ namespace cmd
 
 	void init()
 	{
+		data::initialise();
 		uts::iniT();
 		for(const std::pair<std::string, void(*)(const std::string&)>& func : funcVec)
 			cmd::funcMap[func.first] = func.second;

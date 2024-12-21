@@ -6,6 +6,7 @@
 int main(void)
 {
 	cmd::init();
+	uts::clear();
 	while(true)
 	TaskManager::Welcome();
 	return 0;
