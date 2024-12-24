@@ -1,1 +1,20 @@
--1111 not opening file
+-900 -> Serialization Error - Couldn't read the file due to data corruption:
+{
+	Possible causes: 
+	->Data corruption.
+	
+	Solutions:
+	->Delete the file.
+}
+-1110 -> Couldn't open file due to unknown error:
+
+-1111 -> Couldn't open file due to lack of permissions
+{
+	Possible causes:
+	->Another process accessing the file.
+	->Lack of permissions to open file.
+
+	Solutions:
+	->Stop any process accessing the file.
+	->Run program as administrator or give the process the required permissions.
+}

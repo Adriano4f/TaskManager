@@ -1,6 +1,5 @@
 #include "data.h"
 #include "utils.h"
-#include "tasks.h"
 
 // STD
 #include <stdio.h>
@@ -8,16 +7,95 @@
 #include <cstdint>
 #include <cstring>
 
-template <typename T>
-struct is_specialization_of_set : std::false_type {};
-
-template <typename... Args>
-struct is_specialization_of_set<std::set<Args...>> : std::true_type {};
 
 namespace data
 {
+	
+	/*
+		== I/O Handling Methods ==
+	*/
+	
+	int 
+	VerifySizeOnRead(const std::string& filename, const size_t& size)
+	{
+		if (size < 0 || size > MAX_ALLOWED_SIZE_IO) 
+		{
+			int err = -900;
+			printf("%s%s file: Error %s[%d]%s reading file -> Error in serialization:%s %s%s%s\n", 
+					uts::col(MAGENTA), filename.c_str(), uts::col(RED), err, uts::col(MAGENTA), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
+			return err;
+		}
+		else 
+			return 0;
+	}
+	
+	int 
+	FileVerification(FILE* file, const std::string filename)
+	{
+		if(file == NULL)
+		{
+			int err = 0;
+			if(errno == EACCES)
+			{
+				err = -1111;
+				printf("%s%s file: Error %s[%d]%s opening file -> Permission denied:%s %s%s%s\n", 
+					uts::col(MAGENTA), filename.c_str(), uts::col(RED), err, uts::col(MAGENTA), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
+					return err;
+			}
+			else
+			{
+				err = -1110;
+				printf("%s%s file: Error %s[%d]%s opening file:%s %s%s%s\n", 
+					uts::col(MAGENTA), filename.c_str(), uts::col(RED), err, uts::col(MAGENTA), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
+					return err;
+			}
+		}
+		else
+			return 0;
+	}
+	
+	int 
+	fGetSize(FILE* file, const std::string& filename, size_t& size)
+	{
+		int err;
+		fread(&size, sizeof(size_t), 1, file);
+		err = VerifySizeOnRead(filename, size);
+		if(err) 
+			return err;
+		else
+			return 0;
+	}
+	
+	template<typename Container>
+	int 
+	fWritSize(FILE* file, const std::string& filename, Container container)
+	{
+		int err;
+		size_t size = container.size();
+		fwrite(&size, sizeof(size_t), 1, file);
+		err = data::VerifySizeOnRead(filename, size);
+		if(err) 
+			return err;
+		else
+			return 0;
+	}
+	
+	template<typename Container>
+	int 
+	fWritSize(FILE* file, const std::string& filename, Container container, size_t& size)
+	{
+		int err;
+		size = container.size();
+		fwrite(&size, sizeof(size_t), 1, file);
+		err = data::VerifySizeOnRead(filename, size);
+		if(err) 
+			return err;
+		else
+			return 0;
+	}
+	
 	/* 
-		Generical Container -> Read & Write
+		==	Generical Container -> Read & Writ ==
 	*/
 	
 	// Container Read
@@ -28,70 +106,109 @@ namespace data
 		return 0;
 	}
 
-	// Container Write
+	// Container Writ
 	template<typename Container>
 	int
-	WriteToFile(const std::string& filename, const Container& container)
+	WritToFile(const std::string& filename, const Container& container)
 	{	
-		FILE* file = fopen(filename.c_str(), "ab");
-		if(file == NULL)
-		{
-			if(errno == EACCES)
-			{
-				printf("%s%s file: Error opening file -> Permission denied:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1111;
-			}
-			else
-			{
-				printf("%s%s file: Error opening file:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1110;
-			}
-			
-		}
-		int64_t size = container.size();
-		fwrite(&size, sizeof(int64_t), 1, file);
-		for(auto it = container.begin();  it != container.end(); ++it)
-			fwrite(&(*it), sizeof(*it), 1, file);
+		FILE* file = fopen(filename.c_str(), "rb");
+		
+		int err = FileVerification(file, filename);
+		if(err) 
+			return err;
+		
+		err = fWritSize(file, filename, container);
+		if(err)
+			return err;
+		
+		for (const auto& item : container) 
+			fwrite(&item, sizeof(item), 1, file);
+		
 		fclose(file);
 		return 0;
 	}
 	
 	
 	/* 
-		Vector and String -> Read & Write / Set -> Read
+		Vector and String -> Read & Writ / Set -> Read
 	*/
 	
 	// Set Read
 	template<typename T>
 	int
-	ReadFile(const std::string& filename, std::set<T>& container)
+	ReadFile(const std::string& filename, std::set<T>& fset)
 	{	
 		FILE* file = fopen(filename.c_str(), "rb");
-		if(file == NULL)
-		{
-			if(errno == EACCES)
-			{
-				printf("%s%s file: Error opening file -> Permission denied:%s %s%s%s\n",
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1111;
-			}
-			else
-			{
-				printf("%s%s file: Error opening file:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1110;
-			}
-			
-		}
-		int64_t size;
-		fwrite(&size, sizeof(int64_t), 1, file);
-		for(int64_t i = 0; i < size; ++i)
+		
+		int err = FileVerification(file, filename);
+		if(err) 
+			return err;
+		
+		size_t size;
+		err = fGetSize(file, filename, size);
+		if(err)
+			return err;
+		while(size--)
 		{
 			T value;
-			fwrite(&value, sizeof(T), 1, file);
+			fread(&value, sizeof(T), 1, file);
+			fset.insert(value);
 		}
+		
+		fclose(file);
+		return 0;
+	}
+	
+	// Set<String> -> Read
+	int
+	ReadFile(const std::string& filename, std::set<std::string>& fset)
+	{	
+		FILE* file = fopen(filename.c_str(), "rb");
+		
+		int err = FileVerification(file, filename);
+		if(err) 
+			return err;
+		
+		size_t size;
+		err = fGetSize(file, filename, size);
+		if(err)
+			return err;
+		for(size_t i = 0; i < size; ++i)
+		{
+			err = fGetSize(file, filename, size);
+			if(err)
+				return err;
+			std::string buffer("\0", size);
+			fread(buffer.data(), sizeof(char), size, file);
+			fset.insert(buffer);
+		}
+		
+		fclose(file);
+		return 0;
+	}
+	
+	// Set<String> Writ
+	int
+	WritToFile(const std::string& filename, std::set<std::string>& fset)
+	{	
+		FILE* file = fopen(filename.c_str(), "wb");
+		
+		int err = FileVerification(file, filename);
+		if(err) 
+			return err;
+		
+		size_t size;
+		err = fWritSize(file, filename, fset);
+		if(err)
+			return err;
+		for (const auto& str : fset) 
+		{
+			err = fWritSize(file, filename, str, size);
+			if (err)
+				return err;
+			fwrite(str.c_str(), sizeof(char), size, file);
+		}
+		
 		fclose(file);
 		return 0;
 	}
@@ -102,55 +219,38 @@ namespace data
 	ReadFile(const std::string& filename, std::vector<T>& vec)
 	{	
 		FILE* file = fopen(filename.c_str(), "rb");
-		if(file == NULL)
-		{
-			if(errno == EACCES)
-			{
-				printf("%s%s file: Error opening file -> Permission denied:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1111;
-			}
-			else
-			{
-				printf("%s%s file: Error opening file:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1110;
-			}
-			
-		}
-		int64_t size;
-		fread(&size, sizeof(int64_t), 1, file);
+		
+		int err = FileVerification(file, filename);
+		if(err) 
+			return err;
+		
+		size_t size;
+		err = fGetSize(file, filename, size);
+		if(err)
+			return err;
 		fread(vec.data(), sizeof(T), size, file);
+		
 		fclose(file);
 		return 0;
 	}
 	
-	// String Write
+	// Vector Writ
 	template<typename T>
 	int
-	WriteToFile(const std::string& filename, const std::vector<T>& vec)
+	WritToFile(const std::string& filename, const std::vector<T>& vec)
 	{	
-		FILE* file = fopen(filename.c_str(), "ab");
-		if(file == NULL)
-		{
-			if(errno == EACCES)
-			{
-				printf("%s%s file: Error opening file -> Permission denied:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1111;
-			}
-			else
-			{
-				printf("%s%s file: Error opening file:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1110;
-			}
-			
-		}
-		int64_t size = vec.size();
-		fwrite(&size, sizeof(int64_t), 1, file);
-		vec.resize(size);
+		FILE* file = fopen(filename.c_str(), "wb");
+		
+		int err = FileVerification(file, filename);
+		if(err) 
+			return err;
+		
+		size_t size;
+		err = fWritSize(file, filename, vec, size);
+		if(err)
+			return err;
 		fwrite(vec.data(), sizeof(T), size, file);
+		
 		fclose(file);
 		return 0;
 	}
@@ -160,60 +260,44 @@ namespace data
 	ReadFile(const std::string& filename, std::string& str)
 	{	
 		FILE* file = fopen(filename.c_str(), "rb");
-		if(file == NULL)
-		{
-			if(errno == EACCES)
-			{
-				printf("%s%s file: Error opening file -> Permission denied:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1111;
-			}
-			else
-			{
-				printf("%s%s file: Error opening file:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1110;
-			}
-			
-		}
-		int64_t size;
-		fread(&size, sizeof(int64_t), 1, file);
+		
+		int err = FileVerification(file, filename);
+		if(err) 
+			return err;
+		
+		size_t size;
+		err = fGetSize(file, filename, size);
+		if(err)
+			return err;
 		str.resize(size);
 		fread(str.data(), sizeof(char), size, file);
+		
 		fclose(file);
 		return 0;
 	}
 
-	// String Write
+	// String Writ
 	int 
-	WriteToFile(const std::string& filename, const std::string& str)
+	WritToFile(const std::string& filename, const std::string& str)
 	{	
-		FILE* file = fopen(filename.c_str(), "ab");
-		if(file == NULL)
-		{
-			if(errno == EACCES)
-			{
-				printf("%s%s file: Error opening file -> Permission denied:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1111;
-			}
-			else
-			{
-				printf("%s%s file: Error opening file:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1110;
-			}
-			
-		}
-		int64_t size = str.size();
-		fwrite(&size, sizeof(int64_t), 1, file);
+		FILE* file = fopen(filename.c_str(), "wb");
+		
+		int err = FileVerification(file, filename);
+		if(err) 
+			return err;
+		
+		size_t size;
+		err = fWritSize(file, filename, str, size);
+		if(err)
+			return err;
 		fwrite(str.data(), sizeof(char), size, file);
+		
 		fclose(file);
 		return 0;
 	}
 	
 	/* 
-		Map and Unordered_Map -> Read & Write
+		Map and Unordered_Map -> Read & Writ
 	*/
 	
 	// Map Read
@@ -222,132 +306,117 @@ namespace data
 	ReadFile(const std::string& filename, std::map<Key, Value> fmap)
 	{
 		FILE* file = fopen(filename.c_str(), "rb");
-		if(file == NULL)
+		
+		int err = FileVerification(file, filename);
+		if(err)
+			return err;
+		
+		size_t size;
+		err = fGetSize(file, filename, size);
+		if(err)
+			return err;
+		while(size--)
 		{
-			if(errno == EACCES)
-			{
-				printf("%s%s file: Error opening file -> Permission denied:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1111;
-			}
-			else
-			{
-				printf("%s%s file: Error opening file:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1110;
-			}
+			std::pair<Key, Value> item;
+			fread(&item, sizeof(item), 1, file);
+			fmap[item.first] = item.second;
 		}
 		
-		int64_t size = fmap.size();
-		fread(&size, sizeof(int64_t), 1, file);
-		for(int64_t i = 0; i<size; ++i)
-		{
-			Key key; Value value;
-			fread(&key, sizeof(Key), 1, file);
-			fread(&value, sizeof(Value), 1, file);
-			fmap[key] = value;
-		}
 		fclose(file);
 		return 0;
 	}
 
+	// Map<String, Vector<Task>> Read
+	int 
+	ReadFile(const std::string& filename, std::map<std::string, std::vector<Task>> fmap)
+	{
+		FILE* file = fopen(filename.c_str(), "rb");
+		
+		int err = FileVerification(file, filename);
+		if(err) 
+			return err;
+		
+		size_t size;
+		err = fGetSize(file, filename, size);
+		if(err)
+			return err;
+		for(size_t i = 0; i < size; ++i)
+		{
+			std::string key;
+			err = fGetSize(file, filename, size);
+			if(err)
+				return err;
+			key.resize(size);
+			fread(key.data(), sizeof(char), size, file);
+			
+			std::vector<Task> value;
+			err = fGetSize(file, filename, size);
+			if(err)
+				return err;
+			value.resize(size);
+			for(Task val : value)
+			{
+				val.ReadFile(file, filename);
+			}
+		}
+
+		fclose(file);
+		return 0;
+	}
+	
 	// Unordered_Map Read
 	template<typename Key, typename Value>
 	int
 	ReadFile(const std::string& filename, std::unordered_map<Key, Value> fmap)
 	{
 		FILE* file = fopen(filename.c_str(), "rb");
-		if(file == NULL)
+		
+		int err = FileVerification(file, filename);
+		if(err) 
+			return err;
+		
+		size_t size;
+		err = fGetSize(file, filename, size);
+		if(err)
+			return err;
+		while(size--)
 		{
-			if(errno == EACCES)
-			{
-				printf("%s%s file: Error opening file -> Permission denied:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1111;
-			}
-			else
-			{
-				printf("%s%s file: Error opening file:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1110;
-			}
+			std::pair<Key, Value> item;
+			fread(&item, sizeof(item), 1, file);
+			fmap[item.first] = item.second;
 		}
 		
-		int64_t size = fmap.size();
-		fread(&size, sizeof(int64_t), 1, file);
-		for(int64_t i = 0; i<size; ++i)
-		{
-			Key key; Value value;
-			fread(&key, sizeof(Key), 1, file);
-			fread(&value, sizeof(Value), 1, file);
-			fmap[key] = value;
-		}
 		fclose(file);
 		return 0;
 	}
 	
-	// Map Write
-	template<typename Key, typename Value>
+	// Map<String, Vector<Task>> Writ
 	int
-	WriteToFile(const std::string& filename, const std::map<Key, Value> fmap)
+	WritToFile(const std::string& filename, const std::map<std::string, std::vector<Task>> fmap)
 	{
-		FILE* file = fopen(filename.c_str(), "ab");
-		if(file == NULL)
+		FILE* file = fopen(filename.c_str(), "wb");
+		
+		int err = FileVerification(file, filename);
+		if(err) 
+			return err;
+		
+		size_t size;
+		err = fWritSize(file, filename, fmap);
+		if(err)
+			return err;
+		for(const auto& [key, value] : fmap) // Key -> std::string // value -> std::vector<Task>
 		{
-			if(errno == EACCES)
-			{
-				printf("%s%s file: Error opening file -> Permission denied:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1111;
-			}
-			else
-			{
-				printf("%s%s file: Error opening file:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1110;
-			}
+			err = fWritSize(file, filename, key, size);
+			if(err)
+				return err;
+			fwrite(key.c_str(), sizeof(char), size, file);
+			err = fWritSize(file, filename, value, size);
+			if(err)
+				return err;
+			for(const Task& val : value)
+				val.WritToFile(file, filename);
 		}
 		
-		int64_t size = fmap.size();
-		fwrite(&size, sizeof(int64_t), 1, file);
-		for(auto it = fmap.begin();  it != fmap.end(); ++it)
-		{
-			fwrite(&(it->first), sizeof(Key), 1, file);
-			fwrite(&(it->second), sizeof(Value), 1, file);
-		}
-		fclose(file);
-		return 0;
-	}
-	
-	// Unordered_Map Write
-	template<typename Key, typename Value>
-	int
-	WriteToFile(const std::string& filename, const std::unordered_map<Key, Value> fmap)
-	{
-		FILE* file = fopen(filename.c_str(), "ab");
-		if(file == NULL)
-		{
-			if(errno == EACCES)
-			{
-				printf("%s%s file: Error opening file -> Permission denied:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1111;
-			}
-			else
-			{
-				printf("%s%s file: Error opening file:%s %s%s%s\n", 
-					uts::col(MAGENTA), filename.c_str(), uts::col(RESET), uts::col(RED), strerror(errno), uts::col(RESET));
-					return -1110;
-			}
-		}
-		
-		int64_t size = fmap.size();
-		fwrite(&size, sizeof(int64_t), 1, file);
-		for(auto it = fmap.begin();  it != fmap.end(); ++it)
-		{
-			fwrite(&(it->first), sizeof(Key), 1, file);
-			fwrite(&(it->second), sizeof(Value), 1, file);
-		}
 		fclose(file);
 		return 0;
 	}
@@ -363,8 +432,8 @@ namespace data
 	int
 	update()
 	{
-		WriteToFile(uts::col(datafile), TaskManager::dates);
-		WriteToFile(uts::col(datafile), TaskManager::tasks_by_date);
+		WritToFile(uts::col(datafile), TaskManager::dates);
+		WritToFile(uts::col(datafile), TaskManager::tasks_by_date);
 		return 0;
 	}
 	

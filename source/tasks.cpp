@@ -3,12 +3,17 @@
 #include "cmdapi.h"
 #include "data.h"
 
+// STD
+#include <cstdint>
+#include <errno.h>
+#include <cstring>
+
 const std::array<std::string, 12> Task::months = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
 const std::array<std::string, 5> Task::priors = {RED, YELLOW, GREEN, BLUE, MAGENTA};
 const std::array<std::string, 5> Task::priorsv = {"DEADLINE", "IMPORTANT", "GENERAL", "SPECIAL", "MYTHIC"};
 
 Task::
-Task(int _y, int _m, int _d,  int _type, std::string _name) : y(_y), m(_m), d(_d), type(_type), name(_name)
+Task(bool _completed, int _y, int _m, int _d,  int _type, std::string _name) : completed(_completed), y(_y), m(_m), d(_d), type(_type), name(_name)
 {
 	std::string days[] = {"Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"};
 	if (_m < 3) 
@@ -26,20 +31,88 @@ Task(int _y, int _m, int _d,  int _type, std::string _name) : y(_y), m(_m), d(_d
 	Task::dateV = std::to_string(Task::y) + " - " + Task::months[Task::m-1] + " - " + std::to_string(Task::d);
 }
 
+Task::
+Task() : completed(false), y(0), m(0), d(0), type(0), name("") {}
+
+int Task::
+ReadFile(FILE* file, const std::string& filename)
+{	
+	int err;
+	fread(&completed, sizeof(bool), 1, file);
+	fread(&y, sizeof(int), 1, file);
+	fread(&m, sizeof(int), 1, file);
+	fread(&d, sizeof(int), 1, file);
+	fread(&type, sizeof(int), 1, file);
+	
+	size_t size;
+	
+	err = data::fGetSize(file, filename, size);
+	if(err)
+		return err;
+	name.resize(size);
+	fread(name.data(), sizeof(char), size, file);
+	
+	err = data::fGetSize(file, filename, size);
+	if(err)
+		return err;
+	dateN.resize(size);
+	fread(dateN.data(), sizeof(char), size, file);
+	
+	err = data::fGetSize(file, filename, size);
+	if(err)
+		return err;
+	dateV.resize(size);
+	fread(dateV.data(), sizeof(char), size, file);
+	
+	fclose(file);
+	return 0;
+}
+
+int Task::
+WritToFile(FILE* file, const std::string& filename) const
+{
+	int err;
+	fwrite(&completed, sizeof(bool), 1, file);
+	fwrite(&y, sizeof(int), 1, file);
+	fwrite(&m, sizeof(int), 1, file);
+	fwrite(&d, sizeof(int), 1, file);
+	fwrite(&type, sizeof(int), 1, file);
+	
+	size_t size;
+
+	err = data::fWritSize(file, filename, name, size);
+	if (err)
+		return err;
+	fwrite(name.c_str(), sizeof(char), size, file);
+	
+	err = data::fWritSize(file, filename, dateN, size);
+	if (err)
+		return err;
+	fwrite(dateN.c_str(), sizeof(char), size, file);
+	
+	err = data::fWritSize(file, filename, dateV, size);
+	if (err)
+		return err;
+	fwrite(dateV.c_str(), sizeof(char), size, file);
+		
+	fclose(file);
+	return 0;
+}
+
 std::set<std::string> TaskManager::dates;
 std::map<std::string, std::vector<Task>> TaskManager::tasks_by_date;
 
-std::vector<int> 
+std::vector<int>
 TaskManager::maxDays = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
 void TaskManager::
 Welcome()
 {
-	printf("%s=========== Task Manager ------ V1 =============%s\n", 
+	printf("%s=========== Task Manager ------ V1 =============%s\n",
 		uts::col(CYAN), uts::col(RESET));
-	printf("view - %sView Tasks\n%s", 
+	printf("view - %sView Tasks\n%s",
 		uts::col(YELLOW), uts::col(RESET));
-	printf("add - %sAdd Task\n%s", 
+	printf("add - %sAdd Task\n%s",
 		uts::col(YELLOW), uts::col(RESET));
 	printf("help - %sInformation of commands\n%s", 
 		uts::col(BLUE), uts::col(RESET));
@@ -167,7 +240,7 @@ AddTask(const std::string& in)
 		printf("%sCouldn't create task: Cancelled%s\n", uts::col(RED), uts::col(RESET));
 		return;
 	}
-	Task tmp = Task( y, m, d, type, name);
+	Task tmp = Task(false, y, m, d, type, name);
 	tasks_by_date[tmp.dateN].push_back(tmp);
 	dates.insert(tmp.dateN);
 	printf("%sTask succesfully created%s\n", 

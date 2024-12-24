@@ -27,8 +27,11 @@ class Task
 	std::string name, day, dateN, dateV;
 	static const std::array<std::string, 5> priors;
 	static const std::array<std::string, 5> priorsv;
-	Task(int _y, int _m, int _d,  int _type, std::string _name);
+	Task(bool _completed, int _y, int _m, int _d,  int _type, std::string _name);
+	Task();
 	
+	int ReadFile(FILE* file, const std::string& filename);
+	int WritToFile(FILE* file, const std::string& filename) const;
 };
 
 class TaskManager
