@@ -8,7 +8,12 @@
 #include <errno.h>
 #include <cstring>
 
-const std::array<std::string, 12> Task::months = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+
+
+/*
+-----------
+	TASK
+*/
 const std::array<std::string, 5> Task::priors = {RED, YELLOW, GREEN, BLUE, MAGENTA};
 const std::array<std::string, 5> Task::priorsv = {"DEADLINE", "IMPORTANT", "GENERAL", "SPECIAL", "MYTHIC"};
 
@@ -16,7 +21,7 @@ Task::
 Task(bool _completed, int _y, int _m, int _d,  int _type, std::string _name) : completed(_completed), y(_y), m(_m), d(_d), type(_type), name(_name)
 {
 	std::string days[] = {"Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"};
-	if (_m < 3) 
+	if (_m < 3) // I forgot what I was doing...
 	{
 		_m += 12;
 		_y--;
@@ -26,17 +31,20 @@ Task(bool _completed, int _y, int _m, int _d,  int _type, std::string _name) : c
 	int h = (_d + (13 * (_m + 1)) / 5 + K + K / 4 + J / 4 - 2 * J) % 7;
 	if (h < 0)
         h += 7;
+	
+	// String assignation
+	
 	Task::day = days[h];
 	Task::dateN = std::to_string(Task::y) + " - " + std::to_string(Task::m) + " - " + std::to_string(Task::d);
-	Task::dateV = std::to_string(Task::y) + " - " + Task::months[Task::m-1] + " - " + std::to_string(Task::d);
+	Task::dateV = std::to_string(Task::y) + " - " + months[Task::m-1] + " - " + std::to_string(Task::d);
 }
 
 Task::
-Task() : completed(false), y(0), m(0), d(0), type(0), name("") {}
+Task() : completed(false), y(-1), m(-1), d(0), type(-1), name("") {}
 
 int Task::
 ReadFile(FILE* file, const std::string& filename)
-{	
+{
 	int err;
 	fread(&completed, sizeof(bool), 1, file);
 	fread(&y, sizeof(int), 1, file);
@@ -49,21 +57,27 @@ ReadFile(FILE* file, const std::string& filename)
 	err = data::fGetSize(file, filename, size);
 	if(err)
 		return err;
+	
+	printf("\n%d", size);
 	name.resize(size);
 	fread(name.data(), sizeof(char), size, file);
 	
 	err = data::fGetSize(file, filename, size);
 	if(err)
 		return err;
+	
+	printf("\n%d", size);
 	dateN.resize(size);
 	fread(dateN.data(), sizeof(char), size, file);
 	
 	err = data::fGetSize(file, filename, size);
 	if(err)
 		return err;
+	printf("\n%d", size);
 	dateV.resize(size);
 	fread(dateV.data(), sizeof(char), size, file);
 	
+	printf("%d %d %d %d %s %s %s\n", y, m, d, type, name.c_str(), dateN.c_str(), dateV.c_str());
 	fclose(file);
 	return 0;
 }
@@ -78,32 +92,41 @@ WritToFile(FILE* file, const std::string& filename) const
 	fwrite(&d, sizeof(int), 1, file);
 	fwrite(&type, sizeof(int), 1, file);
 	
+	printf("%d %d %d %d\n ", y, m, d, type);
+	
 	size_t size;
-
 	err = data::fWritSize(file, filename, name, size);
 	if (err)
 		return err;
 	fwrite(name.c_str(), sizeof(char), size, file);
 	
+	printf("%d %s\n", size, name.c_str());
 	err = data::fWritSize(file, filename, dateN, size);
 	if (err)
 		return err;
 	fwrite(dateN.c_str(), sizeof(char), size, file);
 	
+	printf("%d %s\n", size, dateN.c_str());
 	err = data::fWritSize(file, filename, dateV, size);
 	if (err)
 		return err;
 	fwrite(dateV.c_str(), sizeof(char), size, file);
-		
+	
+	printf("%d %s\n", size, dateV.c_str());
 	fclose(file);
 	return 0;
 }
+
+/* 
+--------------------------
+	TASK MANAGER
+*/
 
 std::set<std::string> TaskManager::dates;
 std::map<std::string, std::vector<Task>> TaskManager::tasks_by_date;
 
 std::vector<int>
-TaskManager::maxDays = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+TaskManager::maxDays = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}; // Max days per month
 
 void TaskManager::
 Welcome()
@@ -168,7 +191,6 @@ ViewTasks(const std::string& in)
 bool TaskManager::
 ValidateDate(const int& y, const int& m, const int& d)
 {
-	
 	if(m>12)
 	{
 		printf("%sInvalid date%s\n", 
@@ -189,8 +211,8 @@ ValidateDate(const int& y, const int& m, const int& d)
 	}
 	else if(TaskManager::maxDays[m] < d || d <= 0)
 	{
-		printf("%sInvalid date: Not a valid day for that month%s\n", 
-			uts::col(RED), uts::col(RESET));
+		printf("%sInvalid date: Not a valid day for %s%s%s\n", 
+			uts::col(RED), uts::col(YELLOW), months[m].c_str(), uts::col(RESET));
 		return false;
 	}
 	else if(y < uts::localT.tm_year + 1900)

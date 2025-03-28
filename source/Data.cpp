@@ -68,12 +68,12 @@ namespace data
 	
 	template<typename Container>
 	int 
-	fWritSize(FILE* file, const std::string& filename, Container container)
+	fWritSize(FILE* file, const std::string& filename, const Container &container)
 	{
 		int err;
 		size_t size = container.size();
 		fwrite(&size, sizeof(size_t), 1, file);
-		err = data::VerifySizeOnRead(filename, size);
+		err = VerifySizeOnRead(filename, size);
 		if(err) 
 			return err;
 		else
@@ -82,13 +82,13 @@ namespace data
 	
 	template<typename Container>
 	int 
-	fWritSize(FILE* file, const std::string& filename, Container container, size_t& size)
+	fWritSize(FILE* file, const std::string& filename, const Container &container, size_t &size)
 	{
 		int err;
 		size = container.size();
 		fwrite(&size, sizeof(size_t), 1, file);
-		err = data::VerifySizeOnRead(filename, size);
-		if(err) 
+		err = VerifySizeOnRead(filename, size);
+		if(err)
 			return err;
 		else
 			return 0;
@@ -101,7 +101,7 @@ namespace data
 	// Container Read
 	template<typename Container>
 	int 
-	ReadFile(const std::string& filename, Container& container)
+	ReadFile(const std::string& filename, Container &container)
 	{
 		return 0;
 	}
@@ -109,9 +109,9 @@ namespace data
 	// Container Writ
 	template<typename Container>
 	int
-	WritToFile(const std::string& filename, const Container& container)
+	WritToFile(const std::string& filename, const Container &container)
 	{	
-		FILE* file = fopen(filename.c_str(), "rb");
+		FILE* file = fopen(filename.c_str(), "wb");
 		
 		int err = FileVerification(file, filename);
 		if(err) 
@@ -136,7 +136,7 @@ namespace data
 	// Set Read
 	template<typename T>
 	int
-	ReadFile(const std::string& filename, std::set<T>& fset)
+	ReadFile(const std::string& filename, std::set<T> &fset)
 	{	
 		FILE* file = fopen(filename.c_str(), "rb");
 		
@@ -161,7 +161,7 @@ namespace data
 	
 	// Set<String> -> Read
 	int
-	ReadFile(const std::string& filename, std::set<std::string>& fset)
+	ReadFile(const std::string& filename, std::set<std::string> &fset)
 	{	
 		FILE* file = fopen(filename.c_str(), "rb");
 		
@@ -173,7 +173,8 @@ namespace data
 		err = fGetSize(file, filename, size);
 		if(err)
 			return err;
-		for(size_t i = 0; i < size; ++i)
+		size_t sz = size;
+		for(size_t i = 0; i < sz; ++i)
 		{
 			err = fGetSize(file, filename, size);
 			if(err)
@@ -189,7 +190,7 @@ namespace data
 	
 	// Set<String> Writ
 	int
-	WritToFile(const std::string& filename, std::set<std::string>& fset)
+	WritToFile(const std::string& filename, const std::set<std::string> &fset)
 	{	
 		FILE* file = fopen(filename.c_str(), "wb");
 		
@@ -216,7 +217,7 @@ namespace data
 	// Vector Read
 	template<typename T>
 	int
-	ReadFile(const std::string& filename, std::vector<T>& vec)
+	ReadFile(const std::string& filename, std::vector<T> &vec)
 	{	
 		FILE* file = fopen(filename.c_str(), "rb");
 		
@@ -228,6 +229,7 @@ namespace data
 		err = fGetSize(file, filename, size);
 		if(err)
 			return err;
+		vec.resize(size);
 		fread(vec.data(), sizeof(T), size, file);
 		
 		fclose(file);
@@ -237,7 +239,7 @@ namespace data
 	// Vector Writ
 	template<typename T>
 	int
-	WritToFile(const std::string& filename, const std::vector<T>& vec)
+	WritToFile(const std::string& filename, const std::vector<T> &vec)
 	{	
 		FILE* file = fopen(filename.c_str(), "wb");
 		
@@ -257,7 +259,7 @@ namespace data
 	
 	// String Read
 	int 
-	ReadFile(const std::string& filename, std::string& str)
+	ReadFile(const std::string& filename, std::string &str)
 	{	
 		FILE* file = fopen(filename.c_str(), "rb");
 		
@@ -278,7 +280,7 @@ namespace data
 
 	// String Writ
 	int 
-	WritToFile(const std::string& filename, const std::string& str)
+	WritToFile(const std::string& filename, const std::string &str)
 	{	
 		FILE* file = fopen(filename.c_str(), "wb");
 		
@@ -303,7 +305,7 @@ namespace data
 	// Map Read
 	template<typename Key, typename Value>
 	int
-	ReadFile(const std::string& filename, std::map<Key, Value> fmap)
+	ReadFile(const std::string& filename, std::map<Key, Value> &fmap)
 	{
 		FILE* file = fopen(filename.c_str(), "rb");
 		
@@ -328,7 +330,7 @@ namespace data
 
 	// Map<String, Vector<Task>> Read
 	int 
-	ReadFile(const std::string& filename, std::map<std::string, std::vector<Task>> fmap)
+	ReadFile(const std::string& filename, std::map<std::string, std::vector<Task>> &fmap)
 	{
 		FILE* file = fopen(filename.c_str(), "rb");
 		
@@ -340,7 +342,8 @@ namespace data
 		err = fGetSize(file, filename, size);
 		if(err)
 			return err;
-		for(size_t i = 0; i < size; ++i)
+		size_t sz = size;
+		for(size_t i = 0; i < sz; ++i)
 		{
 			std::string key;
 			err = fGetSize(file, filename, size);
@@ -354,10 +357,13 @@ namespace data
 			if(err)
 				return err;
 			value.resize(size);
-			for(Task val : value)
+			printf("%d\n", size);
+			for(Task &val : value)
 			{
 				val.ReadFile(file, filename);
 			}
+			//TODO
+			fmap[key] = value;
 		}
 
 		fclose(file);
@@ -367,7 +373,7 @@ namespace data
 	// Unordered_Map Read
 	template<typename Key, typename Value>
 	int
-	ReadFile(const std::string& filename, std::unordered_map<Key, Value> fmap)
+	ReadFile(const std::string& filename, std::unordered_map<Key, Value> &fmap)
 	{
 		FILE* file = fopen(filename.c_str(), "rb");
 		
@@ -392,7 +398,7 @@ namespace data
 	
 	// Map<String, Vector<Task>> Writ
 	int
-	WritToFile(const std::string& filename, const std::map<std::string, std::vector<Task>> fmap)
+	WritToFile(const std::string& filename, const std::map<std::string, std::vector<Task>> &fmap)
 	{
 		FILE* file = fopen(filename.c_str(), "wb");
 		
@@ -424,16 +430,16 @@ namespace data
 	int 
 	initialise()
 	{
-		ReadFile(uts::col(datafile), TaskManager::dates);
-		ReadFile(uts::col(datafile), TaskManager::tasks_by_date);
+		ReadFile(uts::col(datafile), TaskManager::dates); // set < string >
+		ReadFile(uts::col(datafile), TaskManager::tasks_by_date); // map < string , vector < Task > >
 		return 0;
 	}
 	
 	int
 	update()
 	{
-		WritToFile(uts::col(datafile), TaskManager::dates);
-		WritToFile(uts::col(datafile), TaskManager::tasks_by_date);
+		WritToFile(uts::col(datafile), TaskManager::dates); // set < string >
+		WritToFile(uts::col(datafile), TaskManager::tasks_by_date); // map < string , vector < Task > >
 		return 0;
 	}
 	

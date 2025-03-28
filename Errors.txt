@@ -7,6 +7,13 @@
 	->Delete the file.
 }
 -1110 -> Couldn't open file due to unknown error:
+{
+	Possible cause:
+	->Not having the file.
+	
+	Solution:
+	->Nothing, it will be automatically created depending on the context
+}
 
 -1111 -> Couldn't open file due to lack of permissions
 {

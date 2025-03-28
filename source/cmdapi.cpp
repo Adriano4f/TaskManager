@@ -6,7 +6,8 @@
 namespace cmd
 {
 	
-	std::vector<std::pair<std::string, void(*)(const std::string&)>> funcVec = 
+	std::vector<std::pair<std::string, void(*)(const std::string&)>> // This will represent a vector where all the functions will be stored before being pass to funcMap
+	funcVec = 
 	{
 		{"add", static_cast<void(*)(const std::string&)>(TaskManager::AddTask)},
 		{"view", static_cast<void(*)(const std::string&)>(TaskManager::ViewTasks)}
@@ -14,7 +15,8 @@ namespace cmd
 
 	std::unordered_map<std::string, void(*)(const std::string&)> funcMap;
 
-	void init()
+	void 
+	init() // In here everything will be initialised, from funcMap to data and time
 	{
 		data::initialise();
 		uts::iniT();
@@ -22,10 +24,12 @@ namespace cmd
 			cmd::funcMap[func.first] = func.second;
 	}
 
-	bool input()
+	bool 
+	input()
 	{
-		std::string in;
+		std::string in; // String for added safety and dynamic buffering
 		fflush(stdin); std::getline(std::cin, in);
+		
 		std::string cmd;
 		std::string params;
 		for(int i=0; i<(int)in.length(); ++i)
@@ -37,9 +41,10 @@ namespace cmd
 			}
 			cmd += in[i];
 		}
+		
 		try
 		{    
-			cmd::funcMap.at(cmd)(params);
+			cmd::funcMap.at(cmd)(params); // This will run a function based on the cmd retrieved and will pass the other parameters or in case of fail continue to catch block
 			return true;
 		}
 		catch (const std::out_of_range&) 
