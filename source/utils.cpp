@@ -29,11 +29,16 @@ namespace uts
 	}
 
 	void 
-	delay(double sec)
+	delay(double ms)
 	{
 		if (sec < 0)
 			return;
-		std::this_thread::sleep_for(std::chrono::duration<double>(sec));
+		
+		#ifndef _WIN32
+			std::this_thread::sleep_for( std::chrono::duration<double, std::milli>( ms ) );
+		#else
+			Sleep( static_cast<DWORD>(ms) );
+		#endif
 	}
 
 	void 
