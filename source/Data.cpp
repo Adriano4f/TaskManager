@@ -179,7 +179,7 @@ namespace data
 			err = fGetSize(file, filename, size);
 			if(err)
 				return err;
-			std::string buffer("\0", size);
+			std::string buffer(size, '\0');
 			fread(buffer.data(), sizeof(char), size, file);
 			fset.insert(buffer);
 		}
@@ -340,6 +340,7 @@ namespace data
 		
 		size_t size;
 		err = fGetSize(file, filename, size);
+		printf("\nSIZ:==== %d\n", size);
 		if(err)
 			return err;
 		size_t sz = size;
@@ -419,7 +420,7 @@ namespace data
 			err = fWritSize(file, filename, value, size);
 			if(err)
 				return err;
-			for(const Task& val : value)
+			for(const Task &val : value)
 				val.WritToFile(file, filename);
 		}
 		

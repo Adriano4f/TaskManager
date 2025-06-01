@@ -8,7 +8,7 @@
 #include <set>
 #include <array>
 
-enum
+enum Priority
 {
 	DEADLINE,
 	IMPORTANT,

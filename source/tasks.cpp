@@ -78,7 +78,6 @@ ReadFile(FILE* file, const std::string& filename)
 	fread(dateV.data(), sizeof(char), size, file);
 	
 	printf("%d %d %d %d %s %s %s\n", y, m, d, type, name.c_str(), dateN.c_str(), dateV.c_str());
-	fclose(file);
 	return 0;
 }
 
@@ -113,7 +112,6 @@ WritToFile(FILE* file, const std::string& filename) const
 	fwrite(dateV.c_str(), sizeof(char), size, file);
 	
 	printf("%d %s\n", size, dateV.c_str());
-	fclose(file);
 	return 0;
 }
 
