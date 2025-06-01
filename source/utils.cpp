@@ -31,7 +31,7 @@ namespace uts
 	void 
 	delay(double ms)
 	{
-		if (sec < 0)
+		if (ms < 0)
 			return;
 		
 		#ifndef _WIN32
